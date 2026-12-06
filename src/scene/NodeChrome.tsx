@@ -77,26 +77,22 @@ export function NodeChrome({
     }
   });
 
-  const dotClass =
+  const dotColor =
     offline || status === 'grey'
-      ? 'bg-slate-400'
+      ? 'var(--status-offline)'
       : status === 'red'
-      ? 'bg-red-500 animate-ping'
-      : status === 'amber'
-      ? 'bg-amber-400'
-      : 'bg-emerald-400';
+        ? 'var(--status-critical)'
+        : status === 'amber'
+          ? 'var(--status-warning)'
+          : 'var(--status-normal)';
 
-  const borderClass = isSelected
-    ? 'border-teal-300 ring-2 ring-teal-400/60 bg-slate-950/95'
-    : offline
-    ? 'border-red-500/70 bg-slate-950/90'
-    : drifting
-    ? 'border-amber-400/75 bg-slate-950/90'
-    : status === 'red'
-    ? 'border-red-500/60 bg-slate-950/88'
-    : status === 'amber'
-    ? 'border-amber-400/55 bg-slate-950/88'
-    : 'border-teal-400/35 bg-slate-950/85';
+  const labelBorderColor = isSelected
+    ? 'var(--accent)'
+    : offline || status === 'red'
+      ? 'var(--status-critical)'
+      : drifting || status === 'amber'
+        ? 'var(--status-warning)'
+        : 'var(--border)';
 
   // During Tour: only show the spotlighted sensor's label in spotlight/card phases
   const shouldRenderLabel = isTourRunning ? isTourSpotlightOrCard : showLabels;
@@ -148,10 +144,18 @@ export function NodeChrome({
             }}
             onMouseEnter={() => setHoveredNode(id)}
             onMouseLeave={() => setHoveredNode(null)}
-            className={`cursor-pointer select-none rounded-lg border px-2 py-1 text-left shadow-lg backdrop-blur-md transition hover:scale-105 whitespace-nowrap ${borderClass}`}
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: labelBorderColor,
+              color: 'var(--text)',
+            }}
+            className="cursor-pointer select-none rounded-lg border px-2 py-1 text-left shadow-md transition hover:scale-105 whitespace-nowrap"
           >
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-100">
-              <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold" style={{ color: 'var(--text)' }}>
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${status === 'red' ? 'animate-ping' : ''}`}
+                style={{ backgroundColor: dotColor }}
+              />
               <span
                 className="rounded px-1 py-0.2 font-mono text-[9px] font-bold text-slate-950"
                 style={{ backgroundColor: offline ? '#94a3b8' : meta.color }}
@@ -161,13 +165,19 @@ export function NodeChrome({
               <span className="max-w-[145px] truncate">{meta.shortName}</span>
             </div>
             {!isTourSpotlightOrCard && (
-              <div className="mt-0.5 flex items-center justify-between gap-2 font-mono text-[10px]">
+              <div className="mt-0.5 flex items-center justify-between gap-2 font-mono text-[10px] tabular-nums">
                 {offline ? (
-                  <span className="font-bold text-red-400">OFFLINE / NO DATA</span>
+                  <span className="font-bold" style={{ color: 'var(--status-critical)' }}>
+                    OFFLINE / NO DATA
+                  </span>
                 ) : drifting ? (
-                  <span className="font-bold text-amber-300">{valueText} (DRIFT)</span>
+                  <span className="font-bold" style={{ color: 'var(--status-warning)' }}>
+                    {valueText} (DRIFT)
+                  </span>
                 ) : (
-                  <span className="text-white font-bold">{valueText}</span>
+                  <span className="font-bold" style={{ color: 'var(--text)' }}>
+                    {valueText}
+                  </span>
                 )}
               </div>
             )}

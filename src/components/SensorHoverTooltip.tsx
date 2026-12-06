@@ -1,9 +1,10 @@
+import React from 'react';
 import { Cpu } from 'lucide-react';
 import { NODE_CATALOG, SensorId } from '../engine/sensorCatalog';
 import { getEffectiveThresholds } from '../engine/thresholds';
 import { useSimStore } from '../store/useSimStore';
 
-export function SensorHoverTooltip() {
+export const SensorHoverTooltip: React.FC = () => {
   const hoveredNodeId = useSimStore((s) => s.hoveredNodeId);
   const sim = useSimStore((s) => s.sim);
   const thresholds = useSimStore((s) => s.thresholds);
@@ -18,13 +19,13 @@ export function SensorHoverTooltip() {
       case 'S1':
         return `Safe Min: ${thresholds.reservoirSafeMin}%`;
       case 'S2':
-        return `Min: ${eff.minDownstreamLevel.toFixed(2)}m | Flood: ${thresholds.floodLevel}m`;
+        return `Min: ${eff.minDownstreamLevel.toFixed(2)} m · Flood: ${thresholds.floodLevel} m`;
       case 'S3':
         return `Min Flow: ${eff.minFlowRate.toFixed(1)} m³/s`;
       case 'S4':
         return `Min DO: ${eff.minDO.toFixed(1)} mg/L`;
       case 'S5':
-        return 'Heat alert > 34°C';
+        return 'Heat alert > 34 °C';
       case 'S6':
         return `Safe pH: ${thresholds.phMin} – ${thresholds.phMax}`;
       case 'S7':
@@ -39,50 +40,70 @@ export function SensorHoverTooltip() {
   const isSensor = meta.kind === 'sensor';
   const fault = isSensor ? sim.sensorFaults[hoveredNodeId as SensorId] : 'OK';
   const liveValue = isSensor
-    ? fault === 'OFFLINE'
+    ? fault === 'OFFLINE' || !sim.commLink
       ? 'OFFLINE / NO DATA'
       : `${sim.reportedReadings[hoveredNodeId as SensorId]} ${meta.unit}`
     : meta.normalRange;
 
   return (
-    <div className="pointer-events-none fixed left-1/2 top-[4.4rem] z-40 w-full max-w-md -translate-x-1/2 px-3">
-      <div className="glass-panel rounded-xl border border-teal-400/50 bg-slate-950/92 p-3 text-xs shadow-2xl">
-        <div className="flex items-center justify-between gap-2 mb-1.5">
-          <div className="flex items-center gap-2">
+    <div className="pointer-events-none absolute left-1/2 top-3 z-30 w-full max-w-md -translate-x-1/2 px-3">
+      <div
+        className="rounded-2xl border p-3.5 text-xs shadow-xl"
+        style={{
+          backgroundColor: 'var(--surface)',
+          borderColor: 'var(--accent)',
+          color: 'var(--text)',
+        }}
+      >
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <span
-              className="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-950"
+              className="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-950 shrink-0"
               style={{ backgroundColor: meta.color }}
             >
               {meta.id}
             </span>
-            <span className="font-bold text-white">{meta.name}</span>
+            <span className="truncate font-semibold" style={{ color: 'var(--text)' }}>
+              {meta.name}
+            </span>
           </div>
-          <span className="font-mono text-xs font-bold text-teal-300">{liveValue}</span>
+          <span
+            className="shrink-0 font-mono text-xs font-bold tabular-nums"
+            style={{
+              color:
+                fault === 'OFFLINE' || !sim.commLink ? 'var(--status-critical)' : 'var(--accent)',
+            }}
+          >
+            {liveValue}
+          </span>
         </div>
 
-        <div className="space-y-1 text-[11px] text-slate-300">
+        <div className="space-y-1 text-[11px]" style={{ color: 'var(--muted)' }}>
           <div>
-            <span className="font-semibold text-slate-400">Measures: </span>
+            <strong style={{ color: 'var(--text)' }}>Measures: </strong>
             {meta.measures}
           </div>
           <div>
-            <span className="font-semibold text-teal-300">Aquatic Role: </span>
+            <strong style={{ color: 'var(--accent)' }}>Aquatic role: </strong>
             {meta.aquaticImportance}
           </div>
-          <div className="grid grid-cols-2 gap-2 pt-1 text-[10px] text-slate-400">
+          <div className="grid grid-cols-2 gap-2 pt-1 text-[10px]">
             <div>
-              <span className="font-semibold text-slate-300">Normal:</span> {meta.normalRange}
+              <strong style={{ color: 'var(--text)' }}>Normal:</strong> {meta.normalRange}
             </div>
             <div>
-              <span className="font-semibold text-slate-300">Threshold:</span> {activeThreshold}
+              <strong style={{ color: 'var(--text)' }}>Threshold:</strong> {activeThreshold}
             </div>
           </div>
-          <div className="flex items-center justify-between border-t border-slate-800 pt-1 text-[10px] text-slate-400">
+          <div
+            className="flex items-center justify-between border-t pt-1 text-[10px]"
+            style={{ borderColor: 'var(--border)' }}
+          >
             <span className="flex items-center gap-1 truncate">
-              <Cpu className="h-3 w-3 text-cyan-400 shrink-0" />
+              <Cpu className="h-3 w-3 shrink-0" style={{ color: 'var(--accent)' }} />
               {meta.wiringInterface}
             </span>
-            <span className="font-mono shrink-0 ml-2">
+            <span className="ml-2 shrink-0 tabular-nums">
               {new Date(sim.lastUpdatedWallMs).toLocaleTimeString()}
             </span>
           </div>
@@ -90,4 +111,4 @@ export function SensorHoverTooltip() {
       </div>
     </div>
   );
-}
+};

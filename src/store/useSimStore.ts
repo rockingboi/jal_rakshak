@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useTourStore } from './useTourStore';
 import {
   AUTO_DEMO_DURATION_SEC,
   AUTO_DEMO_TIMELINE,
@@ -83,6 +84,7 @@ interface SimStore {
   simSpeed: 1 | 5 | 20;
   isPaused: boolean;
   isNight: boolean;
+  fakeHour: number | null;
   lowGraphics: boolean;
   showLabels: boolean;
   selectedNodeId: SceneNodeId | null;
@@ -100,7 +102,10 @@ interface SimStore {
   setSimSpeed: (speed: 1 | 5 | 20) => void;
   togglePaused: () => void;
   toggleNight: () => void;
+  setNight: (isNight: boolean) => void;
+  setFakeHour: (hour: number | null) => void;
   toggleLowGraphics: () => void;
+  setLowGraphics: (low: boolean) => void;
   toggleLabels: () => void;
   selectNode: (nodeId: SceneNodeId | null, flyCamera?: boolean) => void;
   setHoveredNode: (nodeId: SceneNodeId | null) => void;
@@ -192,6 +197,7 @@ export const useSimStore = create<SimStore>((set, get) => {
     simSpeed: 1,
     isPaused: false,
     isNight: false,
+    fakeHour: null,
     lowGraphics: false,
     showLabels: true,
     selectedNodeId: null,
@@ -344,7 +350,13 @@ export const useSimStore = create<SimStore>((set, get) => {
 
     toggleNight: () => set((s) => ({ isNight: !s.isNight })),
 
+    setNight: (isNight) => set({ isNight }),
+
+    setFakeHour: (fakeHour) => set({ fakeHour }),
+
     toggleLowGraphics: () => set((s) => ({ lowGraphics: !s.lowGraphics })),
+
+    setLowGraphics: (lowGraphics) => set({ lowGraphics }),
 
     toggleLabels: () => set((s) => ({ showLabels: !s.showLabels })),
 
@@ -949,4 +961,21 @@ export const useSimStore = create<SimStore>((set, get) => {
         toasts: s.toasts.filter((t) => t.id !== id),
       })),
   };
+});
+
+useSimStore.subscribe((state, prevState) => {
+  if (state.sensorTour !== prevState.sensorTour) {
+    const t = state.sensorTour;
+    useTourStore.setState({
+      active: t.active,
+      tourPhase: t.tourPhase,
+      paused: t.paused,
+      speed: t.speed,
+      stepIndex: t.stepIndex,
+      totalSensors: t.totalSensors,
+      phaseElapsedSec: t.phaseElapsedSec,
+      currentSensorId: t.currentSensorId,
+      caption: t.caption,
+    });
+  }
 });

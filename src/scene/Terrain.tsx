@@ -12,21 +12,17 @@ import { useSimStore } from '../store/useSimStore';
 function getValleyHeight(x: number, z: number): number {
   const absZ = Math.abs(z);
 
-  // Channel half-width: wide lake upstream, narrower river downstream
   const channelWidth = x < -0.5 ? 6.4 : 2.95 + Math.sin(x * 0.22) * 0.25;
   const bankWidth = x < -0.5 ? 3.2 : 2.6;
 
-  // Smooth bank rise from riverbed (0) to valley terrace (1)
   const distFromChannel = Math.max(0, absZ - channelWidth);
   const bankT = THREE.MathUtils.smoothstep(distFromChannel, 0, bankWidth);
 
-  // Base riverbed depth slopes gently downstream
   const bedY = x < -0.5 ? -1.35 : -0.88 - Math.max(0, x - 1.2) * 0.016;
   const terraceY = x < -0.5 ? 2.85 : 1.15;
 
   let y = THREE.MathUtils.lerp(bedY, terraceY, bankT);
 
-  // Rolling mountain ridges beyond the riverbanks (|z| > 7)
   if (absZ > 6.8) {
     const ridgeDist = absZ - 6.8;
     const ridge =
@@ -37,18 +33,64 @@ function getValleyHeight(x: number, z: number): number {
     y += Math.min(7.2, ridge);
   }
 
-  // Upstream back-basin enclosure ridge (x < -17.5)
   if (x < -17.2) {
     const backT = THREE.MathUtils.smoothstep(-x - 17.2, 0, 4.5);
     y = Math.max(y, THREE.MathUtils.lerp(bedY, 4.6, backT));
   }
 
-  // Subtle organic micro-undulation on land (keep riverbed smooth)
   if (bankT > 0.25) {
-    y += (Math.sin(x * 0.65) * Math.cos(z * 0.55)) * 0.18 * bankT;
+    y += Math.sin(x * 0.65) * Math.cos(z * 0.55) * 0.18 * bankT;
   }
 
   return y;
+}
+
+function createTerrainTextures(): {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+} {
+  const diff = document.createElement('canvas');
+  diff.width = 512;
+  diff.height = 512;
+  const ctx = diff.getContext('2d')!;
+
+  const bump = document.createElement('canvas');
+  bump.width = 512;
+  bump.height = 512;
+  const bCtx = bump.getContext('2d')!;
+
+  ctx.fillStyle = '#c8cec4';
+  ctx.fillRect(0, 0, 512, 512);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, 512, 512);
+
+  for (let i = 0; i < 8000; i++) {
+    const px = Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1) * 512;
+    const py = Math.abs((Math.sin(i * 78.233) * 43758.5453) % 1) * 512;
+    const r = 1.0 + (i % 3);
+    const light = i % 2 === 0;
+    ctx.fillStyle = light ? 'rgba(255,255,255,0.08)' : 'rgba(20,32,24,0.09)';
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    bCtx.fillStyle = light ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.2)';
+    bCtx.beginPath();
+    bCtx.arc(px, py, r, 0, Math.PI * 2);
+    bCtx.fill();
+  }
+
+  const map = new THREE.CanvasTexture(diff);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(10, 8);
+
+  const bumpMap = new THREE.CanvasTexture(bump);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(10, 8);
+
+  return { map, bumpMap };
 }
 
 function createCrackedBedTexture(): THREE.CanvasTexture {
@@ -57,20 +99,20 @@ function createCrackedBedTexture(): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#685742';
+  ctx.fillStyle = '#6f5c45';
   ctx.fillRect(0, 0, 512, 512);
 
-  for (let i = 0; i < 1400; i++) {
+  for (let i = 0; i < 1600; i++) {
     const px = Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1) * 512;
     const py = Math.abs((Math.sin(i * 78.233) * 43758.5453) % 1) * 512;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(155, 130, 102, 0.26)' : 'rgba(38, 30, 22, 0.28)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(155, 130, 102, 0.28)' : 'rgba(38, 30, 22, 0.3)';
     ctx.beginPath();
     ctx.arc(px, py, 1.2 + (i % 4), 0, Math.PI * 2);
     ctx.fill();
   }
 
-  ctx.strokeStyle = 'rgba(22, 16, 11, 0.72)';
-  ctx.lineWidth = 2.0;
+  ctx.strokeStyle = 'rgba(22, 16, 11, 0.78)';
+  ctx.lineWidth = 2.2;
   const grid = 7;
   const step = 512 / grid;
   const pts: Array<[number, number]> = [];
@@ -102,7 +144,7 @@ function createCrackedBedTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(9, 6);
+  tex.repeat.set(7, 2);
   return tex;
 }
 
@@ -136,27 +178,57 @@ const SHORE_BOULDERS: Array<[number, number, number, number]> = [
   [-14.2, 5.9, 0.58, 2.3],
 ];
 
+const SHORE_PEBBLES = Array.from({ length: 48 }, (_, i) => {
+  const side = i % 2 === 0 ? 1 : -1;
+  const x = 3.2 + (i * 0.34) % 17;
+  const z = side * (2.65 + ((i * 0.19) % 0.75));
+  const y = getValleyHeight(x, z) + 0.04;
+  const s = 0.12 + (i % 4) * 0.05;
+  return { x, y, z, s, rot: i * 0.7 };
+});
+
+const RIPARIAN_REEDS = Array.from({ length: 34 }, (_, i) => {
+  const side = i % 2 === 0 ? 1 : -1;
+  const x = 3.5 + (i * 0.48) % 16.5;
+  const z = side * (2.95 + ((i * 0.17) % 0.65));
+  const y = getValleyHeight(x, z);
+  const h = 0.35 + (i % 3) * 0.14;
+  return { x, y, z, h, rot: i * 0.9 };
+});
+
+const DISTANT_PEAKS: Array<[number, number, number, number, number]> = [
+  [-28, 3.8, -14, 10, 7.5],
+  [-30, 4.5, 0, 12, 9.0],
+  [-27, 4.0, 15, 10, 7.8],
+  [-14, 4.2, -23, 11, 7.0],
+  [4, 3.6, -24, 12, 6.2],
+  [18, 3.8, -23, 10, 6.5],
+  [-12, 4.2, 23, 11, 7.2],
+  [6, 3.5, 24, 12, 6.0],
+];
+
 export function Terrain() {
   const scenario = useSimStore((s) => s.sim.scenario);
   const downstreamLevel = useSimStore((s) => s.sim.downstreamLevel);
+  const lowGraphics = useSimStore((s) => s.lowGraphics);
 
+  const { map: terrainTex, bumpMap: terrainBump } = useMemo(() => createTerrainTextures(), []);
   const crackedTex = useMemo(() => createCrackedBedTexture(), []);
   const isDry =
     scenario === 'DROUGHT' || scenario === 'RESERVOIR_LOW' || downstreamLevel < 0.95;
 
-  // Sculpted continuous valley geometry with vertex colors
   const valleyGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(46, 32, 110, 80);
+    const geo = new THREE.PlaneGeometry(46, 32, 130, 90);
     geo.rotateX(-Math.PI / 2);
 
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
     const col = new THREE.Color();
 
-    const bedCol = new THREE.Color(isDry ? '#8c7456' : '#3e443b');
-    const shoreCol = new THREE.Color(isDry ? '#786246' : '#4f5d47');
-    const grassCol = new THREE.Color(isDry ? '#5e5b3a' : '#265336');
-    const ridgeCol = new THREE.Color(isDry ? '#544a3a' : '#2f4538');
+    const bedCol = new THREE.Color(isDry ? '#8c7456' : '#353d37');
+    const shoreCol = new THREE.Color(isDry ? '#786246' : '#46543f');
+    const grassCol = new THREE.Color(isDry ? '#625e3c' : '#265336');
+    const ridgeCol = new THREE.Color(isDry ? '#564c3d' : '#32443a');
 
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
@@ -195,45 +267,64 @@ export function Terrain() {
 
   return (
     <group name="terrain">
-      {/* Continuous Sculpted Valley Mesh */}
+      {/* Continuous Sculpted Valley Mesh with Bump Relief */}
       <mesh geometry={valleyGeo} receiveShadow>
         <meshStandardMaterial
           vertexColors
-          map={crackedTex}
-          roughness={0.94}
-          metalness={0.04}
+          map={terrainTex}
+          bumpMap={terrainBump}
+          bumpScale={0.07}
+          roughness={0.93}
+          metalness={0.03}
         />
       </mesh>
 
-      {/* Multi-Tiered Riverbank Trees */}
+      {/* Cracked Mud Riverbed Overlay exposed only during Drought / Low Flow */}
+      {isDry && (
+        <mesh position={[11.8, -0.82, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[20, 5.8]} />
+          <meshStandardMaterial
+            map={crackedTex}
+            bumpMap={crackedTex}
+            bumpScale={0.06}
+            roughness={0.96}
+            transparent
+            opacity={0.92}
+          />
+        </mesh>
+      )}
+
+      {/* Distant Mountain Backdrop Silhouettes */}
+      {!lowGraphics &&
+        DISTANT_PEAKS.map(([x, y, z, r, h], idx) => (
+          <mesh key={idx} position={[x, y, z]} rotation={[0, idx * 0.7, 0]}>
+            <coneGeometry args={[r, h, 6]} />
+            <meshStandardMaterial color="#374b45" roughness={0.95} metalness={0.02} />
+          </mesh>
+        ))}
+
+      {/* Organic Clustered Riverbank Trees */}
       {TREE_SPOTS.map(([x, z, scale, rot], idx) => {
         const y = getValleyHeight(x, z) - 0.1;
+        const primaryGreen = isDry ? '#5b663b' : idx % 2 === 0 ? '#1d5c3a' : '#236943';
+        const secondaryGreen = isDry ? '#6b7546' : idx % 2 === 0 ? '#267349' : '#2b7d51';
         return (
           <group key={idx} position={[x, y, z]} rotation={[0, rot, 0]} scale={scale}>
-            <mesh position={[0, 0.45, 0]} castShadow>
-              <cylinderGeometry args={[0.1, 0.16, 0.9, 7]} />
-              <meshStandardMaterial color="#4b3525" roughness={0.92} />
+            <mesh position={[0, 0.55, 0]} castShadow>
+              <cylinderGeometry args={[0.09, 0.17, 1.1, 7]} />
+              <meshStandardMaterial color="#4b3525" roughness={0.94} />
             </mesh>
-            <mesh position={[0, 1.2, 0]} castShadow>
-              <coneGeometry args={[0.78, 1.35, 7]} />
-              <meshStandardMaterial
-                color={isDry ? '#576138' : '#1b5737'}
-                roughness={0.86}
-              />
+            <mesh position={[0, 1.35, 0]} scale={[1.05, 0.88, 1.05]} castShadow>
+              <dodecahedronGeometry args={[0.72, 1]} />
+              <meshStandardMaterial color={primaryGreen} roughness={0.88} />
             </mesh>
-            <mesh position={[0, 1.85, 0]} castShadow>
-              <coneGeometry args={[0.58, 1.15, 7]} />
-              <meshStandardMaterial
-                color={isDry ? '#666f42' : '#226b44'}
-                roughness={0.86}
-              />
+            <mesh position={[0.28, 1.75, 0.15]} scale={[0.78, 0.72, 0.78]} castShadow>
+              <dodecahedronGeometry args={[0.62, 1]} />
+              <meshStandardMaterial color={secondaryGreen} roughness={0.88} />
             </mesh>
-            <mesh position={[0, 2.38, 0]} castShadow>
-              <coneGeometry args={[0.36, 0.85, 7]} />
-              <meshStandardMaterial
-                color={isDry ? '#727b4b' : '#2a7d50'}
-                roughness={0.86}
-              />
+            <mesh position={[-0.22, 1.98, -0.12]} scale={[0.72, 0.68, 0.72]} castShadow>
+              <dodecahedronGeometry args={[0.56, 1]} />
+              <meshStandardMaterial color={secondaryGreen} roughness={0.88} />
             </mesh>
           </group>
         );
@@ -247,15 +338,52 @@ export function Terrain() {
             key={idx}
             position={[x, y, z]}
             rotation={[rot * 0.5, rot, rot * 0.3]}
-            scale={[s * 1.2, s * 0.78, s]}
+            scale={[s * 1.25, s * 0.76, s]}
             castShadow
             receiveShadow
           >
             <dodecahedronGeometry args={[1, 1]} />
-            <meshStandardMaterial color="#646d75" roughness={0.88} metalness={0.06} />
+            <meshStandardMaterial
+              map={terrainTex}
+              bumpMap={terrainBump}
+              bumpScale={0.05}
+              color="#636c74"
+              roughness={0.88}
+              metalness={0.05}
+            />
           </mesh>
         );
       })}
+
+      {/* Scattered Shoreline Cobbles */}
+      {!lowGraphics &&
+        SHORE_PEBBLES.map((p, idx) => (
+          <mesh
+            key={idx}
+            position={[p.x, p.y, p.z]}
+            rotation={[p.rot * 0.3, p.rot, 0]}
+            scale={[p.s * 1.3, p.s * 0.68, p.s]}
+            receiveShadow
+          >
+            <dodecahedronGeometry args={[1, 0]} />
+            <meshStandardMaterial color={idx % 2 === 0 ? '#576068' : '#736c63'} roughness={0.85} />
+          </mesh>
+        ))}
+
+      {/* Riparian Bank Reeds / Grass Tufts */}
+      {!lowGraphics &&
+        RIPARIAN_REEDS.map((r, idx) => (
+          <group key={idx} position={[r.x, r.y, r.z]} rotation={[0, r.rot, 0]}>
+            <mesh position={[0, r.h * 0.5, 0]} rotation={[0.12, 0, 0.08]}>
+              <coneGeometry args={[0.04, r.h, 4]} />
+              <meshStandardMaterial color={isDry ? '#78713f' : '#2f7a47'} roughness={0.9} />
+            </mesh>
+            <mesh position={[0.06, r.h * 0.42, 0.04]} rotation={[-0.14, 0.5, -0.1]}>
+              <coneGeometry args={[0.035, r.h * 0.85, 4]} />
+              <meshStandardMaterial color={isDry ? '#827a46' : '#3a8f54'} roughness={0.9} />
+            </mesh>
+          </group>
+        ))}
     </group>
   );
 }

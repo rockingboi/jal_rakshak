@@ -49,6 +49,10 @@ export interface Thresholds {
   turbidityMax: number;
   /** Toggle visibility of optional sensors S8 (Gate Encoder) and S9 (Rain Gauge) */
   showOptionalSensors: boolean;
+  /** Local hour (0-23) when automatic Light theme starts */
+  sunriseHour: number;
+  /** Local hour (0-23) when automatic Dark theme starts */
+  sunsetHour: number;
 }
 
 export const DEFAULT_THRESHOLDS: Thresholds = {
@@ -66,6 +70,8 @@ export const DEFAULT_THRESHOLDS: Thresholds = {
   phMax: 8.5,
   turbidityMax: 50.0,
   showOptionalSensors: true,
+  sunriseHour: 6,
+  sunsetHour: 18,
 };
 
 export function createHealthySensorFaultMap(): SensorFaultMap {

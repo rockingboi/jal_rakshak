@@ -333,14 +333,15 @@ export function stepSimulation(
 
   const gateFeedbackPct = clamp(nextGateOpening + noise(0.15), 0, 100);
 
-  const solarTarget = isNight ? 0.2 : 17.5 + noise(0.8);
-  const solarInput = clamp(
-    prev.solarInput + (solarTarget - prev.solarInput) * clamp(dt * 0.6, 0, 1),
-    0,
-    24
-  );
+  const solarInput = isNight
+    ? 0
+    : clamp(
+        prev.solarInput + (18.2 + noise(0.8) - prev.solarInput) * clamp(dt * 0.6, 0, 1),
+        0,
+        24
+      );
   const motorDraw = isMoving ? 0.12 : 0.02;
-  const batteryDelta = (solarInput > 6 ? 0.08 : -0.05 - motorDraw) * dt;
+  const batteryDelta = (solarInput > 6 ? 0.08 : -0.06 - motorDraw) * dt;
   const batteryLevel = clamp(prev.batteryLevel + batteryDelta, 15, 100);
 
   const baseReported: Record<SensorId, number> = {

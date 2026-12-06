@@ -18,38 +18,35 @@ import { Weather } from './Weather';
  * Drives the simulation clock smoothly at ~2 Hz (every 0.5s wall time)
  * inside R3F's animation loop so charts, sensors, and 3D scene stay synchronized.
  */
-function SimulationClock() {
-  const tick = useSimStore((s) => s.tick);
+function SimulationClock({ inView }: { inView: boolean }) {
   const advanceTour = useSimStore((s) => s.advanceTour);
-  const accumRef = useRef(0);
   const tourAccumRef = useRef(0);
 
   useFrame((_, delta) => {
+    if (!inView) return;
     const safeDelta = Math.min(delta, 0.1);
     tourAccumRef.current += safeDelta;
     if (tourAccumRef.current >= 0.05) {
       advanceTour(tourAccumRef.current);
       tourAccumRef.current = 0;
     }
-
-    accumRef.current += delta;
-    if (accumRef.current >= 0.5) {
-      const dt = Math.min(accumRef.current, 1.0);
-      accumRef.current = 0;
-      tick(dt);
-    }
   });
 
   return null;
 }
 
-export function Scene() {
+export interface SceneProps {
+  inView?: boolean;
+}
+
+export function Scene({ inView = true }: SceneProps) {
   const lowGraphics = useSimStore((s) => s.lowGraphics);
   const selectNode = useSimStore((s) => s.selectNode);
 
   return (
-    <div className="fixed inset-0 z-0 h-screen w-screen">
+    <div className="relative h-full w-full">
       <Canvas
+        frameloop={inView ? 'always' : 'never'}
         shadows={!lowGraphics}
         dpr={lowGraphics ? 1 : [1, 1.75]}
         camera={{ position: [0.5, 13.5, 23.5], fov: 46, near: 0.2, far: 180 }}
@@ -61,7 +58,7 @@ export function Scene() {
         }}
         onPointerMissed={() => selectNode(null, false)}
       >
-        <SimulationClock />
+        <SimulationClock inView={inView} />
         <Weather />
         <CameraRig />
 

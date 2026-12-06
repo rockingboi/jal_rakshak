@@ -59,48 +59,61 @@ Every displayed value is driven directly by `stepSimulation()` in `src/engine/si
 
 ---
 
+## Single-Page Architecture & Sections
+
+JalRaksha is organized as a clean, responsive SaaS-grade scrolling page backed by a single Zustand simulation & tour store:
+
+1. **Sticky Navbar (`src/components/Navbar.tsx`)**: JalRaksha logo, smooth-scroll section anchors (`Sensors`, `Decision Control`, `Simulation`) with IntersectionObserver active highlight, live mode badge (`AUTO` / `MANUAL` / `FAIL_SAFE`), LoRa/GSM link indicator, solar battery %, alert bell popover, and `ThemeToggle` (`Auto | Light | Dark`).
+2. **Section 01 — Hero & Live Sensor Data (`src/sections/Hero.tsx`, `src/sections/SensorsSection.tsx`)**: Hero summary banner (`All parameters normal` / `Action required`, live clock, `1x/5x/20x` speed) followed by a responsive 4-column grid of sensor cards (`S1`–`S9`) featuring tabular values, status dot + label, threshold lines, 60-second sparklines, offline fallbacks (`OFFLINE / NO DATA`), and ecological detail popovers.
+3. **Section 02 — Decision Control System (`src/sections/DecisionSection.tsx`)**:
+   - **Left column**: Semicircle `GateGauge` (0–100% actual vs target, `AUTO`/`MANUAL` switch, manual override slider), `DecisionCard` (plain-language rationale quoting sensor IDs), and `RuleStepper` (5-priority evaluation hierarchy).
+   - **Right column**: `ScenarioPanel` (Normal, Drought, Low DO, Breeding Season, Flood Warning, Reservoir Low, Sensor Failure `S1`–`S9` Offline / Noisy-Drift, Communication Loss, Reset, Auto Demo) and `SettingsPanel` (E-flow thresholds, sunrise/sunset hours, optional sensor visibility, plus collapsible Dev Time Override slider).
+   - **Below columns**: Tabbed `Charts` & timestamped `EventLog` (with CSV export) plus a 4-card Impact row (`Fish Health Index`, `E-Flow Compliance`, `Water Released`, `Reservoir Safety`).
+4. **Section 03 — Live 3D Simulation (`src/sections/SimulationSection.tsx`)**: Lazy-loaded (`React.lazy` + `Suspense`), IntersectionObserver-paused `~80vh` Three.js Digital Twin featuring procedural dam/gate/river/fish/hardware geometry, camera presets (`Overview`, `Dam & Gate`, `Downstream Fish View`, `Control Room`, `Sensor Tour`), label & graphics toggles, `SensorLegend`, hover tooltip, click drawer, and the 5-step `SensorTourOverlay` (`flying -> spotlight -> card -> exiting -> complete`).
+5. **Footer (`src/sections/Footer.tsx`)**: Group G303, GLA University, Supervisor Mr. Rick Chatterjee, and team members.
+
+---
+
+## Automatic Time-Based Theme Engine
+
+`src/theme/useTimeTheme.ts` and `src/theme/tokens.css` drive automatic day/night theming:
+- **Auto mode (default)**: Light theme from `06:00` (`sunriseHour`) to `17:59`, switching automatically to Dark theme from `18:00` (`sunsetHour`) to `05:59`, re-evaluated every 60 seconds and configurable in **E-Flow Thresholds & Schedule** (plus a Dev Time Override slider for testing).
+- **Manual override**: Users can switch between `Auto`, `Light`, and `Dark` anytime in the Navbar (persisted in `localStorage`).
+- **3D Synchronization**: Changing theme automatically updates `useSimStore.isNight`, shifting sky, sun/moon lighting, and solar panel generation in real time.
+
+---
+
 ## Folder Structure
 
 ```text
 src/
 ├── engine/
 │   ├── sensorCatalog.ts       # Single source of truth for S1-S9 + HW-* metadata & positions
-│   ├── thresholds.ts          # E-flow limits, seasonal multipliers, fault types
+│   ├── thresholds.ts          # E-flow limits, seasonal multipliers, sunrise/sunset & fault types
 │   ├── decisionEngine.ts      # Pure 5-priority rule evaluator + drift validation + rate limit
-│   ├── decisionEngine.test.ts # Vitest unit & integration tests (11 cases)
-│   ├── simulation.ts          # Physics-lite river/reservoir/DO/rain model
+│   ├── decisionEngine.test.ts # Vitest unit & integration tests
+│   ├── simulation.ts          # Physics-lite river/reservoir/DO/rain & day/night solar model
 │   └── scenarios.ts           # Scenario presets + 120s Auto Demo timeline
 ├── store/
-│   └── useSimStore.ts         # Zustand global state, selection, hover, Sensor Tour, Auto Demo
+│   ├── useSimStore.ts         # Zustand global state, telemetry, thresholds, faults, camera
+│   ├── useTourStore.ts        # Tour state machine (flying | spotlight | card | exiting | complete)
+│   └── tourController.test.ts # Vitest unit tests for Sensor Tour state transitions
+├── theme/
+│   ├── tokens.css             # CSS custom properties for Light & Dark palettes + 300ms transitions
+│   ├── useTimeTheme.ts        # resolveTimeTheme() & auto/light/dark localStorage hook
+│   ├── useTimeTheme.test.ts   # Unit tests for sunrise/sunset time theme resolution
+│   └── ThemeToggle.tsx        # Auto | Light | Dark segmented selector
 ├── scene/
-│   ├── Scene.tsx              # R3F Canvas, simulation clock, post-processing
-│   ├── Terrain.tsx            # Hills, reservoir basin, cracked drought riverbed
-│   ├── Water.tsx              # Custom GLSL water shader (height, flow, turbidity, pH)
-│   ├── Dam.tsx                # Concrete dam wall, piers, spillway apron
-│   ├── Gate.tsx               # Motorized sluice gate, HW-MOTOR gear, beacon, release jet
-│   ├── Fish.tsx               # 24 instanced fish reacting to DO & river level
-│   ├── Bubbles.tsx            # Instanced dissolved oxygen bubbles
-│   ├── NodeChrome.tsx         # Shared floating Html labels, selection ring, fault sparks
-│   ├── Sensors.tsx            # S1-S9 individual 3D sensor probes + HW-* control/power models
-│   ├── DataPackets.tsx        # TubeGeometry cables + color-coded sensor ID packets
-│   ├── Weather.tsx            # Day/night cycle, sun/moon lighting, flood rain particles
-│   └── CameraRig.tsx          # OrbitControls + presets + focus-on-click + Sensor Tour
-├── ui/
-│   ├── TopBar.tsx             # Mode, season, LoRa, battery/solar, Labels toggle, Auto Demo, Sensor Tour
-│   ├── SensorPanel.tsx        # Left telemetry cards (S1-S9) + Sensor Legend + Impact widget
-│   ├── SensorLegend.tsx       # Permanent clickable legend (ID, color, value, status)
-│   ├── SensorHoverTooltip.tsx # Rich hover tooltip card (role, range, threshold, wiring pinout)
-│   ├── SensorDetailDrawer.tsx # Click drawer with 60s live chart + per-sensor fault buttons
-│   ├── GatePanel.tsx          # Circular gate gauge + AUTO/MANUAL/override slider
-│   ├── DecisionPanel.tsx      # Current rule fired + plain-English sensor-ID explanation
-│   ├── ScenarioPanel.tsx      # Scenario buttons, per-sensor fault/drift selector, sliders, cameras
-│   ├── BottomPanel.tsx        # Tabbed container for Charts / Events / Settings
-│   ├── Charts.tsx             # Live Recharts telemetry & gate vs reservoir graphs
-│   ├── EventLog.tsx           # Timestamped log table + CSV export
-│   ├── SettingsPanel.tsx      # Live threshold editor + S8/S9 optional sensor toggle
-│   ├── AlertCenter.tsx        # Critical banners, toasts, Auto Demo & Sensor Tour captions
-│   ├── ArchitectureModal.tsx  # Animated end-to-end IoT pipeline diagram
-│   └── AboutModal.tsx         # GLA University Group G303 project & team details
+│   ├── Scene.tsx              # R3F Canvas (pauses rendering via frameloop when scrolled off-screen)
+│   ├── TourController.tsx     # Exports CameraRig tour/camera controller
+│   ├── Terrain.tsx, Water.tsx, Dam.tsx, Gate.tsx, Fish.tsx, Bubbles.tsx
+│   ├── NodeChrome.tsx, Sensors.tsx, DataPackets.tsx, Weather.tsx, CameraRig.tsx
+├── sections/
+│   ├── Hero.tsx, SensorsSection.tsx, DecisionSection.tsx, SimulationSection.tsx, Footer.tsx
+├── components/
+│   ├── Navbar.tsx, SensorCard.tsx, GateGauge.tsx, DecisionCard.tsx, RuleStepper.tsx
+│   ├── ScenarioPanel.tsx, SettingsPanel.tsx, Charts.tsx, EventLog.tsx, AlertCenter.tsx
+│   └── SensorLegend.tsx, SensorHoverTooltip.tsx, SensorDetailDrawer.tsx, SensorTourOverlay.tsx
 ├── App.tsx
 ├── main.tsx
 └── index.css

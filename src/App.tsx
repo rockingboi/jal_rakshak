@@ -1,61 +1,72 @@
-import { Scene } from './scene/Scene';
-import { AboutModal } from './ui/AboutModal';
-import { AlertCenter } from './ui/AlertCenter';
-import { ArchitectureModal } from './ui/ArchitectureModal';
-import { BottomPanel } from './ui/BottomPanel';
-import { DecisionPanel } from './ui/DecisionPanel';
-import { GatePanel } from './ui/GatePanel';
-import { ScenarioPanel } from './ui/ScenarioPanel';
-import { SensorDetailDrawer } from './ui/SensorDetailDrawer';
-import { SensorHoverTooltip } from './ui/SensorHoverTooltip';
-import { SensorPanel } from './ui/SensorPanel';
-import { SensorTourOverlay } from './ui/SensorTourOverlay';
-import { TopBar } from './ui/TopBar';
+import { useEffect } from 'react';
+import { AlertCenter } from './components/AlertCenter';
+import { Navbar } from './components/Navbar';
+import { usePageRoute } from './hooks/usePageRoute';
+import { DecisionSection } from './sections/DecisionSection';
+import { Footer } from './sections/Footer';
+import { Hero } from './sections/Hero';
+import { SensorsSection } from './sections/SensorsSection';
+import { SimulationSection } from './sections/SimulationSection';
+import { useSimStore } from './store/useSimStore';
+import { useTimeTheme } from './theme/useTimeTheme';
 
 export function App() {
+  const { page, navigate } = usePageRoute();
+  const sunriseHour = useSimStore((s) => s.thresholds.sunriseHour);
+  const sunsetHour = useSimStore((s) => s.thresholds.sunsetHour);
+  const fakeHour = useSimStore((s) => s.fakeHour);
+  const setNight = useSimStore((s) => s.setNight);
+  const tick = useSimStore((s) => s.tick);
+
+  const { preference, setPreference, resolvedTheme } = useTimeTheme({
+    sunriseHour,
+    sunsetHour,
+    fakeHour,
+  });
+
+  // Sync 3D scene sky, sun/moon lighting, and solar generation with resolved UI theme
+  useEffect(() => {
+    setNight(resolvedTheme === 'dark');
+  }, [resolvedTheme, setNight]);
+
+  // Global simulation loop runs continuously across all pages
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      tick(0.5);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [tick]);
+
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#030712] select-none">
-      {/* Full-Bleed Interactive 3D Digital Twin */}
-      <Scene />
+    <div
+      className="min-h-screen flex flex-col"
+      style={{
+        backgroundColor: 'var(--bg)',
+        color: 'var(--text)',
+      }}
+    >
+      <Navbar
+        activePage={page}
+        onNavigate={navigate}
+        preference={preference}
+        setPreference={setPreference}
+        resolvedTheme={resolvedTheme}
+      />
 
-      {/* Subtle Atmospheric Cockpit Vignette */}
-      <div className="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-b from-[#080e1a]/35 via-transparent to-[#080e1a]/55" />
-
-      {/* Alert Banners & Auto-Demo Narration */}
       <AlertCenter />
 
-      {/* Guided Sensor Tour Sequence (Fly-in -> Spotlight -> Card Reveal -> Hold -> Exit) */}
-      <SensorTourOverlay />
+      <main className="flex-1">
+        {page === 'sensors' && (
+          <>
+            <Hero />
+            <SensorsSection onOpenSimulation={() => navigate('simulation')} />
+          </>
+        )}
+        {page === 'decision' && <DecisionSection />}
+        {page === 'simulation' && <SimulationSection />}
+      </main>
 
-      {/* Hover Tooltip & Click Detail Drawer */}
-      <SensorHoverTooltip />
-      <SensorDetailDrawer />
-
-      {/* Stitch 12-Column Cockpit Overlay: Top Bar + Left Rail + Center Viewport/Bottom Drawer + Right Rail */}
-      <div className="pointer-events-none relative z-10 flex h-full w-full flex-col gap-2.5 p-3">
-        <TopBar />
-
-        <div className="flex min-h-0 flex-1 items-stretch gap-3 overflow-hidden">
-          {/* Left Floating Rail */}
-          <SensorPanel />
-
-          {/* Center Viewport Column + Bottom Docked Telemetry Drawer */}
-          <div className="flex min-w-0 flex-1 flex-col justify-end">
-            <BottomPanel />
-          </div>
-
-          {/* Right Floating Rail */}
-          <aside className="pointer-events-auto flex w-[306px] shrink-0 flex-col gap-2.5 overflow-y-auto pl-0.5">
-            <GatePanel />
-            <DecisionPanel />
-            <ScenarioPanel />
-          </aside>
-        </div>
-      </div>
-
-      {/* Modals */}
-      <ArchitectureModal />
-      <AboutModal />
+      <Footer />
     </div>
   );
 }
