@@ -1,4 +1,3 @@
-import { Activity, Droplets, Fish, Gauge, ShieldCheck } from 'lucide-react';
 import { Line, LineChart, ResponsiveContainer } from 'recharts';
 import { NODE_CATALOG, SENSOR_IDS, SensorId } from '../engine/sensorCatalog';
 import { getEffectiveThresholds } from '../engine/thresholds';
@@ -21,6 +20,7 @@ export function SensorPanel() {
   const visibleSensors = SENSOR_IDS.filter(
     (id) => thresholds.showOptionalSensors || !NODE_CATALOG[id].optional
   );
+  const onlineCount = visibleSensors.filter((id) => sim.sensorFaults[id] === 'OK').length;
 
   const getStatusAndHint = (id: SensorId): { status: StatusColor; hint: string } => {
     switch (id) {
@@ -36,7 +36,7 @@ export function SensorPanel() {
         };
       case 'S2':
         return {
-          hint: `Min ${eff.minDownstreamLevel.toFixed(2)}m | Flood ${thresholds.floodLevel}m`,
+          hint: `Min ${eff.minDownstreamLevel.toFixed(2)} m`,
           status:
             sim.downstreamLevel >= thresholds.floodLevel ||
             sim.downstreamLevel < eff.minDownstreamLevel
@@ -62,12 +62,12 @@ export function SensorPanel() {
         };
       case 'S5':
         return {
-          hint: 'Optimal 16–29°C',
+          hint: 'Opt 16–29 °C',
           status: sim.temperature > 34 ? 'red' : sim.temperature > 29.5 ? 'amber' : 'green',
         };
       case 'S6':
         return {
-          hint: `Safe ${thresholds.phMin}–${thresholds.phMax}`,
+          hint: `Range ${thresholds.phMin}–${thresholds.phMax}`,
           status:
             sim.pH < thresholds.phMin || sim.pH > thresholds.phMax
               ? 'red'
@@ -77,7 +77,7 @@ export function SensorPanel() {
         };
       case 'S7':
         return {
-          hint: `Limit ${thresholds.turbidityMax} NTU`,
+          hint: `Max ${thresholds.turbidityMax} NTU`,
           status:
             sim.turbidity > thresholds.turbidityMax
               ? 'red'
@@ -92,7 +92,7 @@ export function SensorPanel() {
         };
       case 'S9':
         return {
-          hint: `Flood >= ${thresholds.floodRainMmH} mm/h`,
+          hint: `Flood > ${thresholds.floodRainMmH} mm/h`,
           status:
             sim.rainRateMmH >= thresholds.floodRainMmH
               ? 'red'
@@ -106,15 +106,22 @@ export function SensorPanel() {
   const resSafe = sim.reservoirLevel > thresholds.reservoirSafeMin;
 
   return (
-    <aside className="pointer-events-auto flex w-80 flex-col gap-2 overflow-y-auto pr-1">
-      {/* Live Sensor Cards matching 3D IDs S1-S9 */}
-      <div className="glass-panel rounded-2xl p-2.5">
-        <div className="mb-1.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-teal-300">
-            <Activity className="h-3.5 w-3.5" />
-            Live Sensor Telemetry
+    <aside className="pointer-events-auto flex w-[312px] shrink-0 flex-col gap-2.5 overflow-y-auto pr-0.5">
+      {/* Live Sensor Array (S1-S9) */}
+      <section className="hud-glass rounded-xl p-3 flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-medium text-[#dde2f3]">
+            Live Sensor Array
           </h2>
-          <span className="text-[10px] font-mono text-slate-400">ESP32 Bus</span>
+          <span
+            className={`rounded border px-2 py-0.5 font-mono text-[10px] font-medium ${
+              onlineCount === visibleSensors.length
+                ? 'bg-[#4edea3]/15 border-[#4edea3]/30 text-[#4edea3]'
+                : 'bg-[#f43f5e]/20 border-[#f43f5e]/50 text-[#ffb4ab]'
+            }`}
+          >
+            {onlineCount}/{visibleSensors.length} ONLINE
+          </span>
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -125,25 +132,25 @@ export function SensorPanel() {
             const { status, hint } = getStatusAndHint(id);
             const selected = selectedNodeId === id;
 
-            const cardClass =
+            const accentColor =
               fault === 'OFFLINE'
-                ? 'border-red-500/60 bg-red-950/45 text-red-200'
+                ? '#f43f5e'
                 : fault === 'DRIFT'
-                ? 'border-amber-400/70 bg-amber-950/35 text-amber-100'
+                ? '#f59e0b'
                 : status === 'red'
-                ? 'border-red-500/45 bg-red-950/25 text-red-200'
+                ? '#f43f5e'
                 : status === 'amber'
-                ? 'border-amber-400/45 bg-amber-950/20 text-amber-200'
-                : 'border-emerald-500/30 bg-slate-900/65 text-slate-100';
+                ? '#f59e0b'
+                : meta.color;
 
             const dotClass =
               fault === 'OFFLINE'
                 ? 'bg-slate-400'
                 : fault === 'DRIFT' || status === 'red'
-                ? 'bg-red-500'
+                ? 'bg-[#f43f5e] glow-dot-error'
                 : status === 'amber'
-                ? 'bg-amber-400'
-                : 'bg-emerald-400';
+                ? 'bg-amber-400 glow-dot-amber'
+                : 'bg-[#4edea3] glow-dot-tertiary';
 
             return (
               <button
@@ -152,122 +159,143 @@ export function SensorPanel() {
                 onClick={() => selectNode(id, true)}
                 onMouseEnter={() => setHoveredNode(id)}
                 onMouseLeave={() => setHoveredNode(null)}
-                className={`flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-left transition ${cardClass} ${
-                  selected ? 'ring-2 ring-teal-400/60' : 'hover:border-teal-400/50'
+                className={`relative flex items-center justify-between overflow-hidden rounded-lg border px-2 py-1.5 text-left transition-all ${
+                  fault === 'OFFLINE'
+                    ? 'bg-rose-950/35 border-[#f43f5e]/50'
+                    : fault === 'DRIFT'
+                    ? 'bg-amber-950/25 border-amber-400/50'
+                    : selected
+                    ? 'bg-[#1a2438]/90 border-[#4fdbc8]/60 ring-1 ring-[#4fdbc8]/40'
+                    : 'bg-[#161c28]/80 border-[#3c4947]/45 hover:border-[#4fdbc8]/45'
                 }`}
               >
-                <div className="min-w-0 pr-2">
+                {/* Stitch signature left vertical color accent bar */}
+                <span
+                  className="absolute bottom-0 left-0 top-0 w-1"
+                  style={{ backgroundColor: accentColor }}
+                />
+
+                <div className="min-w-0 pl-1.5 pr-1">
                   <div className="flex items-center gap-1.5">
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
                     <span
-                      className="rounded px-1 font-mono text-[9px] font-bold text-slate-950"
-                      style={{ backgroundColor: fault === 'OFFLINE' ? '#94a3b8' : meta.color }}
+                      className="rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                      style={{
+                        backgroundColor: `${accentColor}22`,
+                        color: accentColor,
+                      }}
                     >
                       {id}
                     </span>
-                    <span className="text-[10px] font-semibold truncate">{meta.name}</span>
-                  </div>
-                  <div className="mt-0.5 flex items-baseline gap-1 font-mono">
-                    <span className="text-sm font-bold text-white">
-                      {fault === 'OFFLINE'
-                        ? 'OFFLINE'
-                        : id === 'S2' || id === 'S6'
-                        ? value.toFixed(2)
-                        : value.toFixed(1)}
+                    <span className="text-[11px] font-medium text-[#dde2f3] truncate">
+                      {meta.shortName}
                     </span>
-                    {fault !== 'OFFLINE' && (
-                      <span className="text-[10px] text-slate-400">{meta.unit}</span>
-                    )}
-                    {fault === 'DRIFT' && (
-                      <span className="text-[9px] font-bold text-amber-300">DRIFT</span>
-                    )}
                   </div>
-                  <div className="text-[9px] text-slate-400">{hint}</div>
+                  <div className="mt-0.5 font-mono text-[10px] text-[#bbcac6]/75">
+                    {fault === 'OFFLINE' ? 'NO TELEMETRY' : hint}
+                  </div>
                 </div>
 
-                <div className="h-8 w-16 shrink-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={recent}>
-                      <Line
-                        type="monotone"
-                        dataKey={id}
-                        stroke={fault === 'OFFLINE' ? '#64748b' : meta.color}
-                        strokeWidth={1.6}
-                        dot={false}
-                        isAnimationActive={false}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="h-6 w-11">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={recent}>
+                        <Line
+                          type="monotone"
+                          dataKey={id}
+                          stroke={fault === 'OFFLINE' ? '#64748b' : accentColor}
+                          strokeWidth={1.6}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  <div className="min-w-[54px] text-right font-mono tabular-nums">
+                    {fault === 'OFFLINE' ? (
+                      <span className="text-[10px] font-bold text-[#ffb4ab]">OFFLINE</span>
+                    ) : (
+                      <div className="text-sm font-semibold text-[#dde2f3] leading-none">
+                        {id === 'S2' || id === 'S6' ? value.toFixed(2) : value.toFixed(1)}
+                        {meta.unit && (
+                          <span className="ml-0.5 text-[10px] font-normal text-[#bbcac6]">
+                            {meta.unit}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
                 </div>
               </button>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* Permanent Sensor Legend Panel */}
-      <SensorLegend />
-
-      {/* Ecological Impact Widget */}
-      <div className="glass-panel rounded-2xl p-2.5">
-        <h2 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-          <Fish className="h-3.5 w-3.5" />
-          Ecological Impact
-        </h2>
-        <div className="grid grid-cols-2 gap-1.5 text-xs">
-          <div className="glass-card rounded-xl p-2">
-            <div className="flex items-center gap-1 text-[10px] text-slate-400">
-              <Fish className="h-3 w-3 text-teal-400" />
-              Fish Health
-            </div>
+      {/* Ecological Impact 2x2 KPI Bento */}
+      <section className="hud-glass rounded-xl p-3 flex flex-col gap-2">
+        <h2 className="font-display text-sm font-medium text-[#dde2f3]">Ecological Impact</h2>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-lg bg-[#161c28]/85 border border-[#3c4947]/45 p-2.5">
+            <span className="font-mono text-[10px] text-[#bbcac6]">Fish Health Index</span>
             <div
-              className={`mt-0.5 font-mono text-sm font-bold ${
+              className={`mt-0.5 font-mono text-xl font-semibold tabular-nums ${
                 sim.fishHealthIndex >= 70
-                  ? 'text-emerald-300'
+                  ? 'text-[#4edea3]'
                   : sim.fishHealthIndex >= 45
                   ? 'text-amber-300'
-                  : 'text-red-400'
+                  : 'text-[#ffb4ab]'
               }`}
             >
               {sim.fishHealthIndex}%
             </div>
           </div>
 
-          <div className="glass-card rounded-xl p-2">
-            <div className="flex items-center gap-1 text-[10px] text-slate-400">
-              <Gauge className="h-3 w-3 text-cyan-400" />
-              E-Flow Compl.
-            </div>
-            <div className="mt-0.5 font-mono text-sm font-bold text-cyan-200">
+          <div className="rounded-lg bg-[#161c28]/85 border border-[#3c4947]/45 p-2.5">
+            <span className="font-mono text-[10px] text-[#bbcac6]">E-Flow Compliance</span>
+            <div className="mt-0.5 font-mono text-xl font-semibold text-[#4fdbc8] tabular-nums">
               {sim.eflowCompliancePct}%
             </div>
           </div>
 
-          <div className="glass-card rounded-xl p-2">
-            <div className="flex items-center gap-1 text-[10px] text-slate-400">
-              <Droplets className="h-3 w-3 text-sky-400" />
-              Water Released
-            </div>
-            <div className="mt-0.5 font-mono text-xs font-bold text-sky-200">
-              {sim.waterReleasedM3.toFixed(0)} m³
+          <div className="rounded-lg bg-[#161c28]/85 border border-[#3c4947]/45 p-2.5">
+            <span className="font-mono text-[10px] text-[#bbcac6]">Water Released</span>
+            <div className="mt-1 font-mono text-sm font-semibold text-[#7bd0ff] tabular-nums">
+              {sim.waterReleasedM3.toFixed(0)}{' '}
+              <span className="text-[10px] font-normal text-[#bbcac6]">m³</span>
             </div>
           </div>
 
-          <div className="glass-card rounded-xl p-2">
-            <div className="flex items-center gap-1 text-[10px] text-slate-400">
-              <ShieldCheck className="h-3 w-3 text-emerald-400" />
-              Res. Safety
-            </div>
+          <div className="rounded-lg bg-[#161c28]/85 border border-[#3c4947]/45 p-2.5">
+            <span className="font-mono text-[10px] text-[#bbcac6]">Safety Guard</span>
             <div
-              className={`mt-0.5 text-[11px] font-bold ${
-                resSafe ? 'text-emerald-300' : 'text-amber-300'
+              className={`mt-1 inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 ${
+                resSafe
+                  ? 'bg-[#4edea3]/15 border-[#4edea3]/30'
+                  : 'bg-amber-500/20 border-amber-400/50'
               }`}
             >
-              {resSafe ? 'Protected OK' : 'Low Guard!'}
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  resSafe ? 'bg-[#4edea3] glow-dot-tertiary' : 'bg-amber-400 glow-dot-amber'
+                }`}
+              />
+              <span
+                className={`font-mono text-[10px] font-semibold ${
+                  resSafe ? 'text-[#4edea3]' : 'text-amber-300'
+                }`}
+              >
+                {resSafe ? 'NOMINAL' : 'GUARDED'}
+              </span>
             </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Sensor Legend Chip Grid */}
+      <SensorLegend />
     </aside>
   );
 }

@@ -27,14 +27,14 @@ export function SettingsPanel() {
   const resetThresholds = useSimStore((s) => s.resetThresholds);
 
   return (
-    <div className="flex h-44 flex-col justify-between gap-2 overflow-y-auto pr-1">
+    <div className="flex h-40 flex-col justify-between gap-2 overflow-y-auto pr-1">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {FIELDS.map((f) => (
           <label
             key={f.key}
-            className="glass-card flex flex-col gap-1 rounded-xl px-2.5 py-1.5 text-[11px]"
+            className="rounded-lg bg-[#161c28]/85 border border-[#3c4947]/50 px-2.5 py-1.5 flex items-center justify-between gap-2"
           >
-            <span className="text-slate-400">{f.label}</span>
+            <span className="font-mono text-[10px] text-[#bbcac6] truncate">{f.label}</span>
             <input
               type="number"
               step={f.step}
@@ -47,26 +47,27 @@ export function SettingsPanel() {
                   updateThresholds({ [f.key]: v });
                 }
               }}
-              className="rounded-md bg-slate-950/90 border border-slate-700 px-2 py-0.5 font-mono text-xs text-teal-200 focus:border-teal-400 focus:outline-none"
+              className="w-16 rounded bg-[#080e1a] border border-[#3c4947] px-1.5 py-0.5 font-mono text-[11px] text-[#4fdbc8] text-right tabular-nums focus:border-[#4fdbc8] focus:outline-none"
             />
           </label>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#bbcac6]">
         <label className="flex items-center gap-2 cursor-pointer select-none">
           <input
             type="checkbox"
             checked={thresholds.showOptionalSensors}
             onChange={(e) => updateThresholds({ showOptionalSensors: e.target.checked })}
-            className="accent-teal-400 h-3.5 w-3.5"
+            className="h-3.5 w-3.5 rounded bg-[#080e1a] border-[#3c4947] accent-[#14b8a6]"
           />
-          <span>Show Optional Sensors (S8 Gate Position Encoder &amp; S9 Rain Gauge)</span>
+          <span>Show Optional Sensors (S8 Gate Encoder &amp; S9 Rain Gauge)</span>
         </label>
 
         <button
+          type="button"
           onClick={resetThresholds}
-          className="flex items-center gap-1 rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1 text-slate-200 hover:border-teal-400/50"
+          className="flex items-center gap-1 rounded bg-[#161c28] border border-[#3c4947] px-2.5 py-1 text-[#dde2f3] hover:border-[#4fdbc8]/50"
         >
           <RotateCcw className="h-3 w-3" />
           Restore Defaults

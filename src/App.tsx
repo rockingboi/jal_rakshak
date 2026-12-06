@@ -14,9 +14,12 @@ import { TopBar } from './ui/TopBar';
 
 export function App() {
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none">
-      {/* Full-Screen Interactive 3D Digital Twin */}
+    <div className="relative h-screen w-screen overflow-hidden bg-[#030712] select-none">
+      {/* Full-Bleed Interactive 3D Digital Twin */}
       <Scene />
+
+      {/* Subtle Atmospheric Cockpit Vignette */}
+      <div className="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-b from-[#080e1a]/35 via-transparent to-[#080e1a]/55" />
 
       {/* Alert Banners & Auto-Demo Narration */}
       <AlertCenter />
@@ -28,21 +31,26 @@ export function App() {
       <SensorHoverTooltip />
       <SensorDetailDrawer />
 
-      {/* Glassmorphism HUD Overlay */}
-      <div className="pointer-events-none relative z-10 flex h-full w-full flex-col justify-between gap-2 p-2.5">
+      {/* Stitch 12-Column Cockpit Overlay: Top Bar + Left Rail + Center Viewport/Bottom Drawer + Right Rail */}
+      <div className="pointer-events-none relative z-10 flex h-full w-full flex-col gap-2.5 p-3">
         <TopBar />
 
-        <div className="flex min-h-0 flex-1 items-stretch justify-between gap-2.5 overflow-hidden">
+        <div className="flex min-h-0 flex-1 items-stretch gap-3 overflow-hidden">
+          {/* Left Floating Rail */}
           <SensorPanel />
 
-          <aside className="pointer-events-auto flex w-72 flex-col gap-2 overflow-y-auto pl-1">
+          {/* Center Viewport Column + Bottom Docked Telemetry Drawer */}
+          <div className="flex min-w-0 flex-1 flex-col justify-end">
+            <BottomPanel />
+          </div>
+
+          {/* Right Floating Rail */}
+          <aside className="pointer-events-auto flex w-[306px] shrink-0 flex-col gap-2.5 overflow-y-auto pl-0.5">
             <GatePanel />
             <DecisionPanel />
             <ScenarioPanel />
           </aside>
         </div>
-
-        <BottomPanel />
       </div>
 
       {/* Modals */}

@@ -284,7 +284,7 @@ export function SensorTourOverlay() {
             exit={{ opacity: 0, x: cardSide === 'right' ? 18 : -18, scale: 0.96 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
             className={`pointer-events-auto fixed top-[5.2rem] z-40 w-[23rem] max-w-[90vw] ${
-              cardSide === 'right' ? 'right-[19.5rem]' : 'left-[21.5rem]'
+              cardSide === 'right' ? 'right-[330px]' : 'left-[336px]'
             }`}
           >
             <div className="glass-panel rounded-2xl border border-teal-400/55 bg-slate-950/92 p-3.5 text-xs shadow-2xl">

@@ -77,7 +77,7 @@ export function AlertCenter() {
       </div>
 
       {/* Floating Alert Toasts */}
-      <div className="pointer-events-none fixed right-[19.5rem] top-[4.6rem] z-30 flex w-72 flex-col gap-2">
+      <div className="pointer-events-none fixed right-[328px] top-[4.8rem] z-30 flex w-72 flex-col gap-2">
         <AnimatePresence>
           {toasts.map((t) => (
             <motion.div

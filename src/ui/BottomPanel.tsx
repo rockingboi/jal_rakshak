@@ -1,4 +1,4 @@
-import { BarChart3, ChevronDown, ChevronUp, History, Settings } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import { useSimStore } from '../store/useSimStore';
 import { Charts } from './Charts';
@@ -12,73 +12,77 @@ export function BottomPanel() {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <section className="glass-panel pointer-events-auto rounded-2xl p-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
+    <section className="hud-glass pointer-events-auto flex flex-col rounded-xl overflow-hidden transition-all duration-200">
+      {/* Drawer Header */}
+      <div className="flex items-center justify-between px-3.5 py-2 border-b border-[#3c4947]/45">
+        <div className="flex items-center gap-1.5">
           <button
+            type="button"
             onClick={() => {
               setBottomTab('charts');
               setCollapsed(false);
             }}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
+            className={`rounded-lg px-2.5 py-1 font-mono text-[11px] transition-all ${
               bottomTab === 'charts' && !collapsed
-                ? 'bg-teal-500/25 text-teal-200 border border-teal-400/40'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#4fdbc8]/20 border border-[#4fdbc8]/40 text-[#4fdbc8]'
+                : 'text-[#bbcac6] hover:text-[#dde2f3]'
             }`}
           >
-            <BarChart3 className="h-3.5 w-3.5" />
             Live Charts
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setBottomTab('events');
               setCollapsed(false);
             }}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
+            className={`rounded-lg px-2.5 py-1 font-mono text-[11px] transition-all ${
               bottomTab === 'events' && !collapsed
-                ? 'bg-teal-500/25 text-teal-200 border border-teal-400/40'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#4fdbc8]/20 border border-[#4fdbc8]/40 text-[#4fdbc8]'
+                : 'text-[#bbcac6] hover:text-[#dde2f3]'
             }`}
           >
-            <History className="h-3.5 w-3.5" />
             Event Log ({eventsCount})
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setBottomTab('settings');
               setCollapsed(false);
             }}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
+            className={`rounded-lg px-2.5 py-1 font-mono text-[11px] transition-all ${
               bottomTab === 'settings' && !collapsed
-                ? 'bg-teal-500/25 text-teal-200 border border-teal-400/40'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#4fdbc8]/20 border border-[#4fdbc8]/40 text-[#4fdbc8]'
+                : 'text-[#bbcac6] hover:text-[#dde2f3]'
             }`}
           >
-            <Settings className="h-3.5 w-3.5" />
             Thresholds
           </button>
         </div>
 
         <button
+          type="button"
           onClick={() => setCollapsed((c) => !c)}
-          className="flex items-center gap-1 rounded-lg bg-slate-900/70 px-2 py-1 text-[11px] text-slate-300 hover:text-white border border-slate-700/60"
+          className="flex items-center gap-1 rounded px-2 py-1 font-mono text-[11px] text-[#bbcac6] hover:text-[#4fdbc8] transition-all"
         >
           {collapsed ? (
             <>
-              <ChevronUp className="h-3.5 w-3.5" /> Expand
+              <span>Expand</span>
+              <ChevronUp className="h-3.5 w-3.5" />
             </>
           ) : (
             <>
-              <ChevronDown className="h-3.5 w-3.5" /> Collapse
+              <span>Collapse</span>
+              <ChevronDown className="h-3.5 w-3.5" />
             </>
           )}
         </button>
       </div>
 
       {!collapsed && (
-        <div className="mt-2">
+        <div className="p-2.5">
           {bottomTab === 'charts' && <Charts />}
           {bottomTab === 'events' && <EventLog />}
           {bottomTab === 'settings' && <SettingsPanel />}

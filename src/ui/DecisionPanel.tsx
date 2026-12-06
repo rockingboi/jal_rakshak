@@ -1,15 +1,26 @@
-import { BrainCircuit } from 'lucide-react';
 import { RuleId } from '../engine/decisionEngine';
 import { useSimStore } from '../store/useSimStore';
 
-const RULE_PRIORITY_LIST: Array<{ id: RuleId | 'RULE_5_GROUP'; label: string; matches: RuleId[] }> = [
-  { id: 'RULE_1_FAIL_SAFE', label: '1. Sensor/Comms Fault -> FAIL-SAFE', matches: ['RULE_1_FAIL_SAFE'] },
-  { id: 'RULE_2_FLOOD_PROTOCOL', label: '2. Flood Warning -> Close Gate', matches: ['RULE_2_FLOOD_PROTOCOL'] },
-  { id: 'RULE_3_RESERVOIR_SAFE_MIN', label: '3. Reservoir <= Min -> Block Release', matches: ['RULE_3_RESERVOIR_SAFE_MIN'] },
-  { id: 'RULE_4_EFLOW_PROPORTIONAL', label: '4. E-Flow Deficit -> Proportional Open', matches: ['RULE_4_EFLOW_PROPORTIONAL'] },
+const RULE_PRIORITY_LIST: Array<{
+  id: RuleId | 'RULE_5_GROUP';
+  label: string;
+  matches: RuleId[];
+}> = [
+  { id: 'RULE_1_FAIL_SAFE', label: '1. FAIL_SAFE_SENSOR_COMMS', matches: ['RULE_1_FAIL_SAFE'] },
+  { id: 'RULE_2_FLOOD_PROTOCOL', label: '2. FLOOD_SPILLWAY_GUARD', matches: ['RULE_2_FLOOD_PROTOCOL'] },
+  {
+    id: 'RULE_3_RESERVOIR_SAFE_MIN',
+    label: '3. RESERVOIR_SAFE_GUARD',
+    matches: ['RULE_3_RESERVOIR_SAFE_MIN'],
+  },
+  {
+    id: 'RULE_4_EFLOW_PROPORTIONAL',
+    label: '4. EFLOW_PROPORTIONAL',
+    matches: ['RULE_4_EFLOW_PROPORTIONAL'],
+  },
   {
     id: 'RULE_5_GROUP',
-    label: '5. Normal / Hysteresis -> Gradual Close',
+    label: '5. HYSTERESIS_CONSERVE',
     matches: ['RULE_5_NORMAL_HYSTERESIS_HOLD', 'RULE_5_NORMAL_GRADUAL_CLOSE'],
   },
 ];
@@ -17,42 +28,75 @@ const RULE_PRIORITY_LIST: Array<{ id: RuleId | 'RULE_5_GROUP'; label: string; ma
 export function DecisionPanel() {
   const sim = useSimStore((s) => s.sim);
 
+  const isCriticalRule =
+    sim.lastRuleId === 'RULE_1_FAIL_SAFE' || sim.lastRuleId === 'RULE_2_FLOOD_PROTOCOL';
+  const isWarningRule = sim.lastRuleId === 'RULE_3_RESERVOIR_SAFE_MIN';
+
   return (
-    <div className="glass-panel rounded-2xl p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
-          <BrainCircuit className="h-3.5 w-3.5" />
-          Decision Engine
-        </h2>
-        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-teal-300 border border-slate-700">
-          {sim.lastRuleId}
-        </span>
+    <section className="hud-glass rounded-xl p-3.5 flex flex-col gap-2.5">
+      <div className="flex items-center justify-between">
+        <h2 className="font-display text-sm font-medium text-[#dde2f3]">Decision Engine</h2>
+        <span
+          className={`h-2 w-2 rounded-full ${
+            isCriticalRule
+              ? 'bg-[#f43f5e] glow-dot-error animate-pulse'
+              : isWarningRule
+              ? 'bg-amber-400 glow-dot-amber'
+              : 'bg-[#4fdbc8] glow-dot-primary'
+          }`}
+        />
       </div>
 
-      {/* Plain-Language Explanation */}
-      <div className="rounded-xl bg-slate-900/80 border border-teal-500/25 p-2.5 text-xs leading-relaxed text-slate-200">
+      {/* Active Rule Pill */}
+      <div
+        className={`rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-medium tracking-wider ${
+          isCriticalRule
+            ? 'bg-[#f43f5e]/15 border-[#f43f5e]/50 text-[#ffb4ab]'
+            : isWarningRule
+            ? 'bg-amber-500/15 border-amber-400/50 text-amber-300'
+            : 'bg-[#4fdbc8]/15 border-[#4fdbc8]/40 text-[#4fdbc8]'
+        }`}
+      >
+        {sim.lastRuleId}
+      </div>
+
+      {/* Plain-English Explanation */}
+      <p className="rounded-lg bg-[#161c28]/85 border border-[#3c4947]/45 p-2.5 text-[11px] leading-relaxed text-[#bbcac6]">
         {sim.lastReason}
-      </div>
+      </p>
 
-      {/* Priority Rule Stack */}
-      <div className="mt-2.5 flex flex-col gap-1">
+      {/* 5-Step Priority Rule Stack */}
+      <div className="flex flex-col gap-1">
         {RULE_PRIORITY_LIST.map((r) => {
           const active = r.matches.includes(sim.lastRuleId);
           return (
             <div
               key={r.id}
-              className={`flex items-center justify-between rounded-lg px-2 py-1 text-[10px] transition ${
+              className={`flex items-center justify-between rounded px-2 py-1 font-mono text-[10px] transition-all ${
                 active
-                  ? 'bg-teal-500/20 text-teal-200 border border-teal-400/45 font-semibold'
-                  : 'text-slate-400 bg-slate-900/40'
+                  ? isCriticalRule
+                    ? 'bg-[#f43f5e]/15 border border-[#f43f5e]/45 text-[#ffb4ab]'
+                    : 'bg-[#4fdbc8]/15 border border-[#4fdbc8]/40 text-[#4fdbc8]'
+                  : 'bg-[#161c28]/55 text-[#bbcac6]/75'
               }`}
             >
-              <span>{r.label}</span>
-              {active && <span className="h-1.5 w-1.5 rounded-full bg-teal-400 animate-pulse" />}
+              <span className="flex items-center gap-1.5 truncate">
+                {active && (
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                      isCriticalRule
+                        ? 'bg-[#f43f5e] glow-dot-error'
+                        : 'bg-[#4fdbc8] glow-dot-primary'
+                    }`}
+                  />
+                )}
+                <span className="truncate">{r.label}</span>
+              </span>
+              <span className="ml-2 shrink-0 text-[9px]">{active ? 'ACTIVE' : 'IDLE'}</span>
             </div>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

@@ -16,42 +16,44 @@ export function Charts() {
   const history = useSimStore((s) => s.history);
   const thresholds = useSimStore((s) => s.thresholds);
   const season = useSimStore((s) => s.sim.season);
+  const sim = useSimStore((s) => s.sim);
   const eff = getEffectiveThresholds(thresholds, season);
 
   const data = history.slice(-60);
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 h-44">
-      {/* Chart 1: Level, DO, Flow */}
-      <div className="glass-card rounded-xl p-2 flex flex-col">
+    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 h-40">
+      {/* Chart 1: Flow (m3/s) & Level (m) */}
+      <div className="rounded-lg bg-[#161c28]/80 border border-[#3c4947]/45 p-2 flex flex-col">
         <div className="mb-1 flex items-center justify-between px-1">
-          <span className="text-[11px] font-semibold text-slate-200">
-            River Level (m), DO (mg/L) &amp; Flow (m³/s)
+          <span className="font-mono text-[11px] font-medium text-[#dde2f3]">
+            Flow (m³/s) &amp; Level (m)
           </span>
-          <span className="text-[10px] font-mono text-teal-300">
-            Min DO: {eff.minDO.toFixed(1)} | Min Lvl: {eff.minDownstreamLevel.toFixed(2)}m
+          <span className="font-mono text-[10px] text-[#4fdbc8] tabular-nums">
+            {sim.flowRate.toFixed(1)} m³/s | {sim.downstreamLevel.toFixed(2)} m
           </span>
         </div>
         <div className="flex-1 min-h-0">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
-              <XAxis dataKey="timeLabel" tick={{ fontSize: 9, fill: '#94a3b8' }} minTickGap={24} />
-              <YAxis yAxisId="left" tick={{ fontSize: 9, fill: '#94a3b8' }} />
-              <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 9, fill: '#94a3b8' }} />
+            <LineChart data={data} margin={{ top: 4, right: 8, left: -22, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(60,73,71,0.35)" />
+              <XAxis dataKey="timeLabel" tick={{ fontSize: 9, fill: '#bbcac6' }} minTickGap={24} />
+              <YAxis yAxisId="left" tick={{ fontSize: 9, fill: '#bbcac6' }} />
+              <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 9, fill: '#bbcac6' }} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#071022',
-                  borderColor: 'rgba(45,212,191,0.35)',
+                  backgroundColor: '#080e1a',
+                  borderColor: 'rgba(79,219,200,0.35)',
                   borderRadius: '0.5rem',
                   fontSize: '11px',
+                  fontFamily: 'JetBrains Mono',
                 }}
               />
-              <Legend wrapperStyle={{ fontSize: '10px' }} />
+              <Legend wrapperStyle={{ fontSize: '10px', fontFamily: 'JetBrains Mono' }} />
               <ReferenceLine
                 yAxisId="left"
-                y={eff.minDO}
-                stroke="#34d399"
+                y={eff.minDownstreamLevel}
+                stroke="#7bd0ff"
                 strokeDasharray="4 4"
               />
               <Line
@@ -59,17 +61,7 @@ export function Charts() {
                 type="monotone"
                 dataKey="downstreamLevel"
                 name="Level (m)"
-                stroke="#38bdf8"
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={false}
-              />
-              <Line
-                yAxisId="left"
-                type="monotone"
-                dataKey="DO"
-                name="DO (mg/L)"
-                stroke="#34d399"
+                stroke="#7bd0ff"
                 strokeWidth={2}
                 dot={false}
                 isAnimationActive={false}
@@ -79,8 +71,8 @@ export function Charts() {
                 type="monotone"
                 dataKey="flowRate"
                 name="Flow (m³/s)"
-                stroke="#2dd4bf"
-                strokeWidth={1.6}
+                stroke="#4fdbc8"
+                strokeWidth={2}
                 dot={false}
                 isAnimationActive={false}
               />
@@ -89,51 +81,71 @@ export function Charts() {
         </div>
       </div>
 
-      {/* Chart 2: Gate Opening % vs Reservoir Level % */}
-      <div className="glass-card rounded-xl p-2 flex flex-col">
+      {/* Chart 2: DO (mg/L), Temp (°C) & Gate (%) */}
+      <div className="rounded-lg bg-[#161c28]/80 border border-[#3c4947]/45 p-2 flex flex-col">
         <div className="mb-1 flex items-center justify-between px-1">
-          <span className="text-[11px] font-semibold text-slate-200">
-            Gate Opening (%) vs Reservoir Storage (%)
+          <span className="font-mono text-[11px] font-medium text-[#dde2f3]">
+            DO (mg/L) &amp; Gate (%)
           </span>
-          <span className="text-[10px] font-mono text-amber-300">
-            Safe Min: {thresholds.reservoirSafeMin}%
+          <span className="font-mono text-[10px] text-[#4edea3] tabular-nums">
+            {sim.DO.toFixed(1)} mg/L | Gate {sim.gateOpening.toFixed(0)}%
           </span>
         </div>
         <div className="flex-1 min-h-0">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
-              <XAxis dataKey="timeLabel" tick={{ fontSize: 9, fill: '#94a3b8' }} minTickGap={24} />
-              <YAxis domain={[0, 100]} tick={{ fontSize: 9, fill: '#94a3b8' }} />
+            <LineChart data={data} margin={{ top: 4, right: 8, left: -22, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(60,73,71,0.35)" />
+              <XAxis dataKey="timeLabel" tick={{ fontSize: 9, fill: '#bbcac6' }} minTickGap={24} />
+              <YAxis yAxisId="left" tick={{ fontSize: 9, fill: '#bbcac6' }} />
+              <YAxis
+                yAxisId="right"
+                orientation="right"
+                domain={[0, 100]}
+                tick={{ fontSize: 9, fill: '#bbcac6' }}
+              />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#071022',
-                  borderColor: 'rgba(45,212,191,0.35)',
+                  backgroundColor: '#080e1a',
+                  borderColor: 'rgba(79,219,200,0.35)',
                   borderRadius: '0.5rem',
                   fontSize: '11px',
+                  fontFamily: 'JetBrains Mono',
                 }}
               />
-              <Legend wrapperStyle={{ fontSize: '10px' }} />
+              <Legend wrapperStyle={{ fontSize: '10px', fontFamily: 'JetBrains Mono' }} />
               <ReferenceLine
-                y={thresholds.reservoirSafeMin}
-                stroke="#f59e0b"
+                yAxisId="left"
+                y={eff.minDO}
+                stroke="#4edea3"
                 strokeDasharray="4 4"
               />
               <Line
+                yAxisId="left"
                 type="monotone"
-                dataKey="gateOpening"
-                name="Gate Open (%)"
-                stroke="#fbbf24"
-                strokeWidth={2.2}
+                dataKey="DO"
+                name="DO (mg/L)"
+                stroke="#4edea3"
+                strokeWidth={2}
                 dot={false}
                 isAnimationActive={false}
               />
               <Line
+                yAxisId="right"
+                type="monotone"
+                dataKey="gateOpening"
+                name="Gate (%)"
+                stroke="#fbbf24"
+                strokeWidth={1.8}
+                dot={false}
+                isAnimationActive={false}
+              />
+              <Line
+                yAxisId="right"
                 type="monotone"
                 dataKey="reservoirLevel"
                 name="Reservoir (%)"
-                stroke="#60a5fa"
-                strokeWidth={2}
+                stroke="#7bd0ff"
+                strokeWidth={1.5}
                 dot={false}
                 isAnimationActive={false}
               />
